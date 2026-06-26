@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تعلم الحروف العربية 🌟</title>
+<style>
+  :root{ --cream:#FFF8EC; --sun:#FFB347; --coral:#FF6F61; --mint:#2EC4B6; --grape:#7B5EA7; --ink:#2D2A32; --card:#FFFFFF; }
+  body{ font-family:'Tahoma', sans-serif; background: var(--cream); margin:0; padding:20px; }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); gap:18px; max-width:1000px; margin:20px auto; }
+  .card{ background:var(--card); padding:20px; text-align:center; cursor:pointer; border-radius:20px; box-shadow:0 5px 10px rgba(0,0,0,0.1); transition:0.3s; }
+  .card:hover{ transform:scale(1.05); border: 2px solid var(--sun); }
+  .card.playing{ border: 2px solid var(--coral); background: #fff5f5; }
+  .letter{ font-size:2.5rem; font-weight:bold; color:var(--grape); }
+  .emoji{ font-size:2rem; margin-top:10px; }
+
+  /* ===== قسم تركيب الكلمات ===== */
+  .section-divider{ max-width:1000px; margin:40px auto 10px; border:none; border-top:3px dashed var(--sun); }
+  .word-game{ max-width:700px; margin:0 auto; padding:10px 20px 40px; }
+  .word-game h2{ text-align:center; color:var(--grape); font-size:1.8rem; margin-bottom:6px; }
+  .word-game .subtitle{ text-align:center; color:#888; margin-bottom:24px; font-size:1rem; }
+
+  .wg-word-display{ display:flex; justify-content:center; align-items:center; gap:12px; margin-bottom:18px; flex-wrap:wrap; }
+  .wg-emoji-big{ font-size:4rem; text-align:center; margin-bottom:8px; }
+  .wg-hint{ text-align:center; color:#aaa; font-size:0.9rem; margin-bottom:20px; }
+
+  .wg-answer-slots{ display:flex; justify-content:center; gap:10px; margin-bottom:28px; flex-wrap:wrap; }
+  .wg-slot{ width:58px; height:66px; border:3px dashed #ccc; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:2rem; font-weight:bold; color:var(--grape); background:#fff; cursor:pointer; transition:0.2s; }
+  .wg-slot:hover{ border-color:var(--coral); background:#fff5f5; }
+  .wg-slot.filled{ border-color:var(--grape); border-style:solid; background:#f5f0ff; }
+  .wg-slot.correct{ border-color:#4CAF50; background:#e8f5e9; animation: popIn 0.3s ease; }
+  .wg-slot.wrong{ border-color:var(--coral); background:#fff0f0; animation: shake 0.4s ease; }
+
+  .wg-letters{ display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:24px; }
+  .wg-letter-btn{ width:58px; height:66px; border:none; border-radius:14px; background:var(--grape); color:#fff; font-size:2rem; font-weight:bold; cursor:pointer; transition:0.2s; box-shadow:0 4px 8px rgba(123,94,167,0.3); }
+  .wg-letter-btn:hover:not(:disabled){ transform:scale(1.1) translateY(-3px); box-shadow:0 7px 14px rgba(123,94,167,0.4); }
+  .wg-letter-btn:disabled{ background:#ddd; color:#aaa; box-shadow:none; cursor:default; transform:none; }
+
+  .wg-controls{ display:flex; justify-content:center; gap:12px; flex-wrap:wrap; }
+  .wg-btn{ padding:10px 24px; border:none; border-radius:30px; font-size:1rem; font-family:'Tahoma', sans-serif; cursor:pointer; font-weight:bold; transition:0.2s; }
+  .wg-btn:hover{ transform:scale(1.05); }
+  .wg-btn-clear{ background:#f0f0f0; color:#555; }
+  .wg-btn-skip{ background:var(--sun); color:#fff; }
+  .wg-btn-next{ background:var(--mint); color:#fff; display:none; }
+
+  .wg-feedback{ text-align:center; font-size:1.5rem; font-weight:bold; min-height:40px; margin-bottom:10px; }
+  .wg-feedback.success{ color:#4CAF50; }
+  .wg-feedback.error{ color:var(--coral); }
+
+  .wg-score{ text-align:center; font-size:1rem; color:#888; margin-bottom:20px; }
+  .wg-score span{ font-weight:bold; color:var(--grape); font-size:1.2rem; }
+
+  .wg-progress{ max-width:300px; margin:0 auto 20px; height:10px; background:#e0e0e0; border-radius:10px; overflow:hidden; }
+  .wg-progress-bar{ height:100%; background:linear-gradient(90deg,var(--grape),var(--mint)); border-radius:10px; transition:width 0.4s ease; }
+
+  @keyframes popIn{ 0%{transform:scale(0.8)} 60%{transform:scale(1.15)} 100%{transform:scale(1)} }
+  @keyframes shake{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+</style>
+</head>
+<body>
+
+<header style="text-align:center;">
+  <h1>تعلم الحروف العربية 🐫</h1>
+  <p>اضغط على الحرف لتسمع الصوت</p>
+</header>
+
+<div class="grid" id="grid"></div>
+<audio id="audioPlayer"></audio>
+
+<hr class="section-divider">
+
+<div class="word-game">
+  <h2>🧩 رتّب الحروف</h2>
+  <p class="subtitle">رتّب الحروف المبعثرة لتكوّن الكلمة الصحيحة!</p>
+
+  <div class="wg-score">النقاط: <span id="wg-score-val">0</span> &nbsp;|&nbsp; الكلمة: <span id="wg-current">1</span> / <span id="wg-total">1</span></div>
+  <div class="wg-progress"><div class="wg-progress-bar" id="wg-progress-bar" style="width:0%"></div></div>
+
+  <div class="wg-emoji-big" id="wg-emoji"></div>
+  <div class="wg-hint" id="wg-hint"></div>
+
+  <div class="wg-answer-slots" id="wg-slots"></div>
+  <div class="wg-feedback" id="wg-feedback"></div>
+
+  <div class="wg-letters" id="wg-letters"></div>
+
+  <div class="wg-controls">
+    <button class="wg-btn wg-btn-clear" onclick="clearAnswer()">مسح 🔄</button>
+    <button class="wg-btn wg-btn-skip" onclick="skipWord()">تخطّى ⏭</button>
+    <button class="wg-btn wg-btn-next" id="wg-next-btn" onclick="nextWord()">التالية ▶</button>
+  </div>
+</div>
+
+<script>
+// تم دمج الحرف مع الإيموجي وملف الصوت الخاص به في مكان واحد
+const data = [
+  {l:"أ", e:"🐰", f:"ElevenLabs_2026-06-21T09_39_09_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ب", e:"🦆", f:"ElevenLabs_2026-06-21T09_40_22_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ت", e:"🍎", f:"ElevenLabs_2026-06-21T09_41_16_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ث", e:"🦊", f:"ElevenLabs_2026-06-21T09_41_41_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ج", e:"🐫", f:"ElevenLabs_2026-06-21T09_43_35_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ح", e:"🐴", f:"ElevenLabs_2026-06-21T09_44_00_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"خ", e:"🐑", f:"ElevenLabs_2026-06-21T09_44_26_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"د", e:"🐻", f:"ElevenLabs_2026-06-21T09_44_44_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ذ", e:"🐺", f:"ElevenLabs_2026-06-21T09_45_04_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ر", e:"🍎", f:"ElevenLabs_2026-06-21T09_45_31_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ز", e:"🦒", f:"ElevenLabs_2026-06-21T09_45_51_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"س", e:"🐟", f:"ElevenLabs_2026-06-21T09_46_16_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ش", e:"☀️", f:"ElevenLabs_2026-06-21T09_46_34_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ص", e:"🦅", f:"ElevenLabs_2026-06-21T09_46_52_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ض", e:"🐸", f:"ElevenLabs_2026-06-21T09_47_12_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ط", e:"✈️", f:"ElevenLabs_2026-06-21T09_47_30_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ظ", e:"🦌", f:"ElevenLabs_2026-06-21T09_47_54_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ع", e:"🐦", f:"ElevenLabs_2026-06-21T09_48_12_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"غ", e:"🦌", f:"ElevenLabs_2026-06-21T09_48_27_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ف", e:"🐘", f:"ElevenLabs_2026-06-21T09_48_43_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ق", e:"🐱", f:"ElevenLabs_2026-06-21T09_49_00_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ك", e:"🐶", f:"ElevenLabs_2026-06-21T09_49_26_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ل", e:"🍋", f:"ElevenLabs_2026-06-21T09_49_42_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"م", e:"🍌", f:"ElevenLabs_2026-06-21T09_49_59_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ن", e:"🐝", f:"ElevenLabs_2026-06-21T09_50_15_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ه", e:"🐦", f:"ElevenLabs_2026-06-21T09_50_44_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"و", e:"🌹", f:"ElevenLabs_2026-06-21T09_51_01_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"},
+  {l:"ي", e:"✋", f:"ElevenLabs_2026-06-21T09_51_21_Liam - Energetic, Social Media Creator_pre_sp100_s50_sb75_v3.mp3"}
+];
+
+const grid = document.getElementById('grid');
+const player = document.getElementById('audioPlayer');
+
+data.forEach((item) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  // إضافة الحرف والإيموجي داخل البطاقة
+  card.innerHTML = `<div class="letter">${item.l}</div><div class="emoji">${item.e}</div>`;
+  card.onclick = () => {
+    player.src = item.f;
+    player.play();
+    document.querySelectorAll('.card').forEach(c => c.classList.remove('playing'));
+    card.classList.add('playing');
+  };
+  grid.appendChild(card);
+});
+</script>
+
+<script>
+// ===== لعبة تركيب الكلمات =====
+const words = [
+  { word:"كلب",  emoji:"🐶", hint:"حيوان أليف يحب اللعب" },
+  { word:"قطة",  emoji:"🐱", hint:"تحب الحليب والنوم" },
+  { word:"بيت",  emoji:"🏠", hint:"نسكن فيه" },
+  { word:"شمس",  emoji:"☀️", hint:"تضيء النهار" },
+  { word:"باب",  emoji:"🚪", hint:"ندخل منه" },
+  { word:"سمك",  emoji:"🐟", hint:"يسبح في الماء" },
+  { word:"نمر",  emoji:"🐯", hint:"حيوان مخطط" },
+  { word:"فيل",  emoji:"🐘", hint:"أكبر حيوان بري" },
+  { word:"ورد",  emoji:"🌹", hint:"زهرة جميلة" },
+  { word:"ليمون",emoji:"🍋", hint:"طعمه حامض" },
+  { word:"موز",  emoji:"🍌", hint:"فاكهة صفراء" },
+  { word:"نجمة", emoji:"⭐", hint:"تلمع في السماء" },
+  { word:"حمار", emoji:"🫏", hint:"حيوان يشيل الأثقال" },
+  { word:"دجاج", emoji:"🐔", hint:"يبيض في الحظيرة" },
+  { word:"بحر",  emoji:"🌊", hint:"ماء مالح واسع" },
+];
+
+let shuffledWords = [], currentIndex = 0, score = 0;
+let currentWord = '', selectedLetters = [], slotLetters = [];
+
+function shuffleArray(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
+
+function initGame(){
+  shuffledWords = shuffleArray(words);
+  currentIndex = 0; score = 0;
+  document.getElementById('wg-score-val').textContent = 0;
+  document.getElementById('wg-total').textContent = shuffledWords.length;
+  loadWord();
+}
+
+function loadWord(){
+  if(currentIndex >= shuffledWords.length){ showFinish(); return; }
+  const w = shuffledWords[currentIndex];
+  currentWord = w.word;
+  selectedLetters = Array(currentWord.length).fill(null);
+  slotLetters = [];
+
+  document.getElementById('wg-emoji').textContent = w.emoji;
+  document.getElementById('wg-hint').textContent = '💡 ' + w.hint;
+  document.getElementById('wg-feedback').textContent = '';
+  document.getElementById('wg-feedback').className = 'wg-feedback';
+  document.getElementById('wg-current').textContent = currentIndex + 1;
+  document.getElementById('wg-next-btn').style.display = 'none';
+  document.getElementById('wg-progress-bar').style.width = (currentIndex / shuffledWords.length * 100) + '%';
+
+  renderSlots();
+
+  // ابعثر الحروف
+  const letters = shuffleArray(currentWord.split(''));
+  // تأكد إنها مبعثرة وما هي نفس الترتيب
+  let tries = 0;
+  while(letters.join('') === currentWord && tries < 10){ shuffleArray(letters); tries++; }
+
+  const lettersDiv = document.getElementById('wg-letters');
+  lettersDiv.innerHTML = '';
+  letters.forEach((letter, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'wg-letter-btn';
+    btn.textContent = letter;
+    btn.dataset.idx = idx;
+    btn.onclick = () => selectLetter(btn, letter, idx);
+    lettersDiv.appendChild(btn);
+  });
+}
+
+function renderSlots(){
+  const slotsDiv = document.getElementById('wg-slots');
+  slotsDiv.innerHTML = '';
+  for(let i=0; i<currentWord.length; i++){
+    const slot = document.createElement('div');
+    slot.className = 'wg-slot' + (selectedLetters[i] ? ' filled' : '');
+    slot.textContent = selectedLetters[i] || '';
+    slot.dataset.pos = i;
+    if(selectedLetters[i]){
+      slot.onclick = () => removeFromSlot(i);
+    }
+    slotsDiv.appendChild(slot);
+  }
+}
+
+function selectLetter(btn, letter, btnIdx){
+  const nextEmpty = selectedLetters.indexOf(null);
+  if(nextEmpty === -1) return;
+  selectedLetters[nextEmpty] = letter;
+  slotLetters[nextEmpty] = { btn, letter, btnIdx };
+  btn.disabled = true;
+  renderSlots();
+  if(!selectedLetters.includes(null)) checkAnswer();
+}
+
+function removeFromSlot(pos){
+  const info = slotLetters[pos];
+  if(info) info.btn.disabled = false;
+  selectedLetters[pos] = null;
+  slotLetters[pos] = null;
+  document.getElementById('wg-feedback').textContent = '';
+  document.getElementById('wg-feedback').className = 'wg-feedback';
+  document.getElementById('wg-next-btn').style.display = 'none';
+  renderSlots();
+}
+
+function checkAnswer(){
+  const answer = selectedLetters.join('');
+  const slotsDiv = document.getElementById('wg-slots');
+  const feedback = document.getElementById('wg-feedback');
+
+  if(answer === currentWord){
+    slotsDiv.querySelectorAll('.wg-slot').forEach(s => { s.classList.add('correct'); });
+    feedback.textContent = '🎉 ممتاز! أجبت صح!';
+    feedback.className = 'wg-feedback success';
+    score++;
+    document.getElementById('wg-score-val').textContent = score;
+    document.getElementById('wg-next-btn').style.display = 'inline-block';
+    document.querySelectorAll('.wg-letter-btn').forEach(b => b.disabled = true);
+  } else {
+    slotsDiv.querySelectorAll('.wg-slot').forEach(s => { s.classList.add('wrong'); });
+    feedback.textContent = '❌ حاول مرة ثانية!';
+    feedback.className = 'wg-feedback error';
+    setTimeout(() => {
+      slotsDiv.querySelectorAll('.wg-slot').forEach(s => s.classList.remove('wrong'));
+      // أعد آخر حرف للمربع الأصلي
+      const lastFilled = selectedLetters.lastIndexOf(selectedLetters.find((v,i)=>v && slotLetters[i]));
+      clearAnswer();
+    }, 600);
+  }
+}
+
+function clearAnswer(){
+  document.querySelectorAll('.wg-letter-btn').forEach(b => b.disabled = false);
+  selectedLetters = Array(currentWord.length).fill(null);
+  slotLetters = [];
+  document.getElementById('wg-feedback').textContent = '';
+  document.getElementById('wg-feedback').className = 'wg-feedback';
+  document.getElementById('wg-next-btn').style.display = 'none';
+  renderSlots();
+}
+
+function skipWord(){
+  document.getElementById('wg-feedback').textContent = '⏭ الكلمة كانت: ' + currentWord;
+  document.getElementById('wg-feedback').className = 'wg-feedback';
+  currentIndex++;
+  setTimeout(loadWord, 1000);
+}
+
+function nextWord(){
+  currentIndex++;
+  loadWord();
+}
+
+function showFinish(){
+  const total = shuffledWords.length;
+  document.getElementById('wg-emoji').textContent = score >= total*0.8 ? '🏆' : '😊';
+  document.getElementById('wg-hint').textContent = '';
+  document.getElementById('wg-slots').innerHTML = '';
+  document.getElementById('wg-letters').innerHTML = '';
+  document.getElementById('wg-feedback').className = 'wg-feedback success';
+  document.getElementById('wg-feedback').innerHTML = `أحسنت! حصلت على <strong>${score}</strong> من <strong>${total}</strong>`;
+  document.getElementById('wg-controls') && (document.getElementById('wg-controls').innerHTML = '');
+  document.querySelector('.wg-controls').innerHTML = `<button class="wg-btn wg-btn-skip" onclick="initGame()">العب مرة ثانية 🔁</button>`;
+  document.getElementById('wg-progress-bar').style.width = '100%';
+}
+
+initGame();
+</script>
+</body>
+</html>
